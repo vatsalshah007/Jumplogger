@@ -1,0 +1,59 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum JumpLogStatus {
+  DRAFT
+  SIGNED
+  LOCKED
+}
+
+model User {
+  id            String      @id @default(uuid()) @db.Uuid
+  email         String      @unique
+  name          String
+  uspa_number   String?     @unique
+  license_level String?
+  jump_logs     JumpLog[]
+  signatures    Signature[]
+
+  @@map("users")
+}
+
+model JumpLog {
+  id            String        @id @default(uuid()) @db.Uuid
+  sync_id       String        @unique
+  date          DateTime
+  location      String
+  exit_altitude Int
+  freefall_time Int
+  equipment     String
+  video_url     String?
+  status        JumpLogStatus @default(DRAFT)
+  payload_hash  String?
+  owner_id      String        @db.Uuid
+  owner         User          @relation(fields: [owner_id], references: [id], onDelete: Cascade)
+  signature     Signature?
+
+  @@index([owner_id])
+  @@index([sync_id])
+  @@map("jump_logs")
+}
+
+model Signature {
+  id                 String  @id @default(uuid()) @db.Uuid
+  signature_payload  String
+  signer_uspa_number String
+  jump_log_id        String  @unique @db.Uuid
+  jump_log           JumpLog @relation(fields: [jump_log_id], references: [id], onDelete: Cascade)
+  signer_id          String  @db.Uuid
+  signer             User    @relation(fields: [signer_id], references: [id], onDelete: Restrict)
+
+  @@index([jump_log_id])
+  @@index([signer_id])
+  @@map("signatures")
+}
